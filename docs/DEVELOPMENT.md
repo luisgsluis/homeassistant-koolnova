@@ -44,7 +44,8 @@ connectivity `SensorEntity` in `sensor.py` that also reports RSSI and per-room l
 
 The coordinator refreshes **sensors** every cycle, but the (more expensive) **project** list only
 every `project_update_frequency` cycles, caching the rest (`DEFAULT_PROJECT_UPDATE_FREQUENCY` in
-`const.py`).
+`const.py`). Availability therefore follows the `is_online` each sensor carries in `topic_info`, not the
+cached project one.
 
 After a project mode change (`async_update_project_data` with `mode`), the cycles read the
 **projects instead of the sensors** (same number of requests) until the system reports the

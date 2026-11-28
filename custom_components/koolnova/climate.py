@@ -127,6 +127,21 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
     async_add_entities(entities, update_before_add=False)
 
+
+def _is_online(data, project):
+    """Online state of a project, taken from its zones when they report it.
+
+    The project list is only read every few cycles, so its "is_online" can stay
+    stale long after the system is back. The sensors are read on every cycle.
+    """
+    for sensor in data.get("sensors", []):
+        if sensor.get("Topic_id") == project.get("Topic_id"):
+            online = sensor.get("topic_info", {}).get("is_online")
+            if online is not None:
+                return bool(online)
+    return bool(project.get("is_online", False))
+
+
 class KoolnovaProjectEntity(ClimateEntity):
     """Project entity with global control: temperature, project HVAC mode, zone fan speed, and zone HVAC mode."""
 
@@ -321,7 +336,7 @@ class KoolnovaProjectEntity(ClimateEntity):
     def available(self):
         """Return if entity is available."""
         self._update_project_data()
-        return self._project.get("is_online", False) and self.coordinator.last_update_success
+        return _is_online(self.coordinator.data, self._project) and self.coordinator.last_update_success
 
     @property
     def extra_state_attributes(self):
@@ -649,10 +664,13 @@ class KoolnovaZoneEntity(ClimateEntity):
     def available(self):
         """Return if entity is available."""
         self._update_sensor_data()
-        project_online = False
-        if self.coordinator.data.get("projects"):
-            project_online = self.coordinator.data["projects"][0].get("is_online", False)
-        return self.coordinator.last_update_success and project_online
+        projects = self.coordinator.data.get("projects", [])
+        topic_id = self._sensor.get("Topic_id")
+        project = next(
+            (p for p in projects if p.get("Topic_id") == topic_id),
+            projects[0] if projects else {},
+        )
+        return self.coordinator.last_update_success and _is_online(self.coordinator.data, project)
 
     @property
     def extra_state_attributes(self):

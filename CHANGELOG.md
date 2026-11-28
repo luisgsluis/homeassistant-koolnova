@@ -5,6 +5,14 @@ Every published version of the integration. The format follows
 [SemVer](https://semver.org/): the git tag and the `"version"` field in `manifest.json` are always
 identical (see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#publishing-a-release)).
 
+## [4.0.2] — 2026-11-28
+
+### Fixed
+
+- **Zones stayed unavailable long after the system was back online.** Availability used the project's
+  `is_online`, which is only read every `project_update_frequency` cycles. It now uses the
+  `is_online` the sensors carry, read on every cycle.
+
 ## [4.0.1] — 2026-11-23
 
 ### Fixed
