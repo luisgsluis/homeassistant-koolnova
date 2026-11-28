@@ -183,6 +183,20 @@ class ClimateServiceTest(unittest.TestCase):
         e.async_write_ha_state = MagicMock()
         return e
 
+    def test_online_comes_from_the_sensors_not_the_cached_project(self):
+        for cached, live, expected in ((False, True, True), (True, False, False),
+                                       (True, None, True), (False, None, False)):
+            with self.subTest(cached=cached, live=live):
+                zona = self.zona_modos()
+                zona.coordinator.last_update_success = True
+                zona.coordinator.data["projects"][0]["is_online"] = cached
+                zona.coordinator.data["sensors"] = [
+                    {"Room_id": 1, "Room_Name": "Salón", "Topic_id": 7, "topic_info": {"is_online": live}}
+                ]
+                project = climate_mod.KoolnovaProjectEntity(zona.coordinator, ENTRY, {"Topic_id": 7})
+                self.assertEqual(zona.available, expected)
+                self.assertEqual(project.available, expected)
+
     def test_zone_modes_are_off_plus_the_system_modes(self):
         self.assertEqual(self.zona_modos().hvac_modes,
                          [HVACMode.OFF, HVACMode.HEAT, HVACMode.COOL, HVACMode.DRY, HVACMode.FAN_ONLY])
